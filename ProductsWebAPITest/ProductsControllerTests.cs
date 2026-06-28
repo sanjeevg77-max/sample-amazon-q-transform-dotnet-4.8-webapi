@@ -1,6 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Web.Http.Results;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using ProductsWebAPI.Controllers;
@@ -37,7 +37,10 @@ namespace ProductsApp.Tests.Controllers
         public void Constructor_WithNullService_ThrowsArgumentNullException()
         {
             // Act & Assert
-            Assert.ThrowsException<ArgumentNullException>(() => new ProductsController(null));
+            bool exceptionThrown = false;
+            try { new ProductsController(null!); }
+            catch (ArgumentNullException) { exceptionThrown = true; }
+            Assert.IsTrue(exceptionThrown, "Expected ArgumentNullException was not thrown.");
         }
         #endregion
 
@@ -68,7 +71,7 @@ namespace ProductsApp.Tests.Controllers
             _mockProductService.Setup(s => s.GetAllProducts()).Throws(new Exception());
 
             // Act
-            var result = _controller.ListProducts() as ExceptionResult;
+            var result = _controller.ListProducts() as ObjectResult;
 
             // Assert
             Assert.IsNotNull(result);
@@ -83,22 +86,22 @@ namespace ProductsApp.Tests.Controllers
             _mockProductService.Setup(s => s.GetProduct(1)).Returns(_testProduct);
 
             // Act
-            var result = _controller.GetProduct(1) as OkNegotiatedContentResult<Product>;
+            var result = _controller.GetProduct(1) as OkObjectResult;
 
             // Assert
             Assert.IsNotNull(result);
-            Assert.AreEqual(_testProduct, result.Content);
+            Assert.AreEqual(_testProduct, result.Value as Product);
         }
 
         [TestMethod]
         public void GetProduct_WithInvalidId_ReturnsBadRequest()
         {
             // Act
-            var result = _controller.GetProduct(0) as BadRequestErrorMessageResult;
+            var result = _controller.GetProduct(0) as BadRequestObjectResult;
 
             // Assert
             Assert.IsNotNull(result);
-            Assert.AreEqual("Invalid product ID. ID must be greater than 0.", result.Message);
+            Assert.AreEqual("Invalid product ID. ID must be greater than 0.", result.Value as string);
         }
 
         [TestMethod]
@@ -120,11 +123,11 @@ namespace ProductsApp.Tests.Controllers
         public void CreateProduct_WithValidProduct_ReturnsCreatedResult()
         {
             // Act
-            var result = _controller.CreateProduct(_testProduct) as CreatedNegotiatedContentResult<Product>;
+            var result = _controller.CreateProduct(_testProduct) as CreatedResult;
 
             // Assert
             Assert.IsNotNull(result);
-            Assert.AreEqual(_testProduct, result.Content);
+            Assert.AreEqual(_testProduct, result.Value as Product);
             _mockProductService.Verify(s => s.SaveProduct(_testProduct), Times.Once);
         }
 
@@ -132,11 +135,11 @@ namespace ProductsApp.Tests.Controllers
         public void CreateProduct_WithNullProduct_ReturnsBadRequest()
         {
             // Act
-            var result = _controller.CreateProduct(null) as BadRequestErrorMessageResult;
+            var result = _controller.CreateProduct(null) as BadRequestObjectResult;
 
             // Assert
             Assert.IsNotNull(result);
-            Assert.AreEqual("Product data cannot be null", result.Message);
+            Assert.AreEqual("Product data cannot be null", result.Value as string);
         }
         #endregion
 
@@ -148,11 +151,11 @@ namespace ProductsApp.Tests.Controllers
             _mockProductService.Setup(s => s.GetProduct(1)).Returns(_testProduct);
 
             // Act
-            var result = _controller.UpdateProduct(1, _testProduct) as OkNegotiatedContentResult<Product>;
+            var result = _controller.UpdateProduct(1, _testProduct) as OkObjectResult;
 
             // Assert
             Assert.IsNotNull(result);
-            Assert.AreEqual(_testProduct, result.Content);
+            Assert.AreEqual(_testProduct, result.Value as Product);
         }
 
       #endregion
